@@ -32,6 +32,7 @@ coverage/
 # IDE
 .vscode/
 .idea/
+.zip/
 
 # OS files
 .DS_Store
