@@ -43,9 +43,10 @@ Desktop.ini
 tmp/
 temp/
 
-# Uploads
-uploads/*
-!uploads/.gitkeep
+# Uploaded files
+/src/uploads/*
+!/src/uploads/.gitkeep
+
 
 # Testing
 .nyc_output/
