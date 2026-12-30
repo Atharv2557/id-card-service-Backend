@@ -94,12 +94,6 @@ export const errorHandler: ErrorRequestHandler = (
      */
     if (err instanceof ForeignKeyConstraintError) {
 
-            console.error("FOREIGN KEY ERROR DETAILS:");
-    console.error("Message:", err.message);
-    console.error("Table:", err.table);
-    console.error("Fields:", err.fields);
-    console.error("Original Error:", err.original);
-
     
         return res.status(
             HttpConstant.HTTP_STATUS_CODES.CONFLICT
