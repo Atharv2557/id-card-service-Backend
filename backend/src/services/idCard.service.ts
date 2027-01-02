@@ -22,23 +22,17 @@ const generateIdCard = async (employeeId: number) => {
         throw new Error("Employee not found.");
     }
 
-    console.log("Employee ID:", employee.id);
-console.log("Employee Company ID:", employee.companyId);
-
-
     const company = await Company.findByPk(employee.companyId);
-    console.log("Fetched Company:", company?.toJSON());
 
     if (!company) {
         throw new Error("Company not found.");
     }
 
-    // Convert uploaded image into absolute file URL
-   const employeePhoto = path.join(
-    process.cwd(),
-    "src/uploads/employees",
-    path.basename(employee.photo)
-);
+    const employeePhoto = path.join(
+        process.cwd(),
+        "src/uploads/employees",
+        path.basename(employee.photo)
+    );
 
     const companyLogo = company.logo
         ? path.join(process.cwd(), "src/uploads/companies", company.logo)
@@ -48,17 +42,14 @@ console.log("Employee Company ID:", employee.companyId);
         ? path.join(process.cwd(), "src/uploads/companies", company.signature)
         : "";
 
-    // Check employee photo
     if (!fs.existsSync(employeePhoto)) {
         throw new Error("Employee photo not found.");
     }
 
-    // Check company logo
     if (companyLogo && !fs.existsSync(companyLogo)) {
         throw new Error("Company logo not found.");
     }
 
-    // Check signature
     if (authoritySignature && !fs.existsSync(authoritySignature)) {
         throw new Error("Authority signature not found.");
     }
@@ -109,27 +100,29 @@ console.log("Employee Company ID:", employee.companyId);
 
     const { default: puppeteer } = await import("puppeteer");
 
-const browser = await puppeteer.launch({
-    headless: true,
+    const browser = await puppeteer.launch({
+        headless: true,
 
-    executablePath:
-        "C:\\Users\\R\\.cache\\puppeteer\\chrome\\win64-146.0.7680.31\\chrome-win64\\chrome.exe",
+        executablePath:
+            "C:\\Users\\R\\.cache\\puppeteer\\chrome\\win64-146.0.7680.31\\chrome-win64\\chrome.exe",
 
-    args: [
-        "--no-sandbox",
-        "--disable-setuid-sandbox"
-    ],
+        args: [
+            "--no-sandbox",
+            "--disable-setuid-sandbox"
+        ],
 
-    timeout: 60000,
-    protocolTimeout: 120000
-});
+        timeout: 60000,
+        protocolTimeout: 120000
+    });
+
+    let filePath = "";
 
     try {
 
-       const page = await browser.newPage();
+        const page = await browser.newPage();
 
-page.setDefaultTimeout(120000);
-page.setDefaultNavigationTimeout(120000);
+        page.setDefaultTimeout(120000);
+        page.setDefaultNavigationTimeout(120000);
 
         await page.setContent(html, {
             waitUntil: "load"
@@ -137,21 +130,36 @@ page.setDefaultNavigationTimeout(120000);
 
         const fileName = `id-card-${employee.id}-${Date.now()}.pdf`;
 
-        const filePath = path.join(idCardFolder, fileName);
+        filePath = path.join(idCardFolder, fileName);
 
-     await page.pdf({
-    path: filePath,
-    width: "53.98mm",
-    height: "85.60mm",
-    printBackground: true,
-    preferCSSPageSize: true,
-    margin: {
-        top: "0mm",
-        bottom: "0mm",
-        left: "0mm",
-        right: "0mm"
-    }
-});
+        await page.pdf({
+            path: filePath,
+            width: "53.98mm",
+            height: "85.60mm",
+            printBackground: true,
+            preferCSSPageSize: true,
+            margin: {
+                top: "0mm",
+                bottom: "0mm",
+                left: "0mm",
+                right: "0mm"
+            }
+        });
+
+        // Save generated PDF details in database
+        try {
+            await employee.update({
+                idCardFileName: fileName,
+                idCardGeneratedAt: new Date()
+            });
+        } catch (error) {
+            // Remove PDF if database update fails
+            if (fs.existsSync(filePath)) {
+                fs.unlinkSync(filePath);
+            }
+
+            throw error;
+        }
 
         return {
             fileName,

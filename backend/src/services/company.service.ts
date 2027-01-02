@@ -130,12 +130,13 @@ const getCompanyById = async (companyId: number) => {
 // Update company (Admin)
 interface UpdateCompanyData {
     companyId: number;
+    clientId?: number;
     companyName?: string;
     address?: string;
     contactNumber?: string;
     email?: string;
     logo?: string;
-signature?: string;
+    signature?: string;
     authorityName?: string;
     authorityDesignation?: string;
 }
@@ -147,7 +148,35 @@ const updateCompany = async (data: UpdateCompanyData) => {
         throw new BadRequestError("Valid company ID is required.");
     }
 
-    const company = await Company.findByPk(companyId);
+   const company = await Company.findByPk(companyId);
+
+if (!company) {
+    throw new NotFoundError("Company not found.");
+}
+
+// Validate and assign client
+if (updateData.clientId !== undefined) {
+    if (
+        !Number.isInteger(updateData.clientId) ||
+        updateData.clientId <= 0
+    ) {
+        throw new BadRequestError("Valid client ID is required.");
+    }
+
+    const client = await User.findOne({
+        where: {
+            id: updateData.clientId,
+            role: "CLIENT",
+            isActive: true
+        }
+    });
+
+    if (!client) {
+        throw new NotFoundError("Client not found or inactive.");
+    }
+
+    company.clientId = updateData.clientId;
+}
 
     if (!company) {
         throw new NotFoundError("Company not found.");

@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import path from "path";
+import fs from "fs";
 
 import IdCardService from "../services/idCard.service";
 import asyncHandler from "../utils/asyncHadler";
@@ -30,9 +31,9 @@ const generateIdCard = asyncHandler(async (req: Request, res: Response) => {
 // Download ID Card
 const downloadIdCard = asyncHandler(async (req: Request, res: Response) => {
 
-const fileName = Array.isArray(req.params.fileName)
-    ? req.params.fileName[0]
-    : req.params.fileName;
+    const fileName = Array.isArray(req.params.fileName)
+        ? req.params.fileName[0]
+        : req.params.fileName;
 
     if (
         !fileName ||
@@ -48,15 +49,24 @@ const fileName = Array.isArray(req.params.fileName)
         fileName
     );
 
+    if (!fs.existsSync(filePath)) {
+        throw new NotFoundError("ID Card PDF not found.");
+    }
+
     res.download(filePath, fileName, (error) => {
+
         if (error && !res.headersSent) {
-            res.status(404).json({
+            console.error("ID Card download error:", error);
+
+            res.status(500).json({
                 success: false,
-                message: "ID Card PDF not found."
+                message: "Unable to download ID Card."
             });
         }
+
     });
 });
+
 
 export default {
     generateIdCard,

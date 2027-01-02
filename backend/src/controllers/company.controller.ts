@@ -68,6 +68,10 @@ const updateCompany = asyncHandler(async (req: Request, res: Response) => {
 
     const result = await CompanyService.updateCompany({
         companyId: Number(req.body.companyId),
+        clientId:
+    req.body.clientId !== undefined
+        ? Number(req.body.clientId)
+        : undefined,
         companyName: req.body.companyName,
         address: req.body.address,
         contactNumber: req.body.contactNumber,
